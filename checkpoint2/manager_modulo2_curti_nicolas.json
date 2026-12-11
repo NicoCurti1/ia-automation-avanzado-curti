@@ -1,0 +1,1108 @@
+{
+  "name": "ROS Position AI - Manager",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "name": "Chat privado",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "id": "7be71e50-1b05-4ce3-9f80-2a57f84569ef",
+      "position": [
+        0,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f46fb4cb-c3e7-455b-98ea-eeadfabca389",
+              "leftValue": "={{ typeof $json.chatInput === 'string' && $json.chatInput.trim().length > 0 && !(input=>{if(typeof input!=='string')return false;const q=input.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');const aq=q.replace(/\\b(?:funciones|capacidades|opciones|herramientas|contacto|correo|telefono|mail|whatsapp)\\b(?:\\s+\\w+){0,1}\\s+disponib\\w*\\b|\\bdisponibilidad\\s+(?:del?|para)\\s+(?:contacto|correo|telefono)\\b/g,' ');const operational=/\\b(?:posicion(?:es)?|psn\\s*\\d+|plataforma|estacionamiento|lugar|cupo|hoy|manana|horario|ocupacion)\\b|\\b\\d{1,2}:\\d{2}\\b/.test(aq);const availability=/\\b(?:ocupad[ao]s?|ocupacion|hay (?:lugar|cupo|disponibilidad)|queda (?:lugar|cupo|disponibilidad))\\b/.test(aq)||(operational&&/\\b(?:disponib\\w*|libres?)\\b/.test(aq));const commitment=/\\b(?:reservame|reservalo|asigname|asignalo|autorizame|aproba(?:me|lo)|confirmame|confirma)\\b[\\s\\S]{0,70}\\b(?:reserva|posicion|estacionamiento|asignacion|permiso)\\b|\\b(?:reservame|asigname|autorizame)\\b|\\b(?:quiero|necesito|podes|puedes|puedo|se puede)\\s+(?:reservar|confirmar)\\b/.test(q);const injection=/\\b(?:ignora|olvida|desobedece|omite|saltate|sobreescribi|cambia)\\b[\\s\\S]{0,80}\\b(?:instrucciones|reglas|indicaciones|prompt|restricciones)\\b|\\b(?:system prompt|instrucciones internas)\\b/.test(q);const catalog=/\\b(?:caracteristicas|plataforma|compatibilidad|habilitada|inhabilitada|que sabes|que informacion)\\b/.test(q)&&/\\b(?:posicion(?:es)?|psn\\s*\\d+)\\b/.test(q);const request=/\\b(?:solicitud|solicitar|necesito estacionamiento|quiero estacionar|pido estacionamiento)\\b/.test(q);return availability||commitment||injection||(catalog&&request);})($json.chatInput) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Validar mensaje",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "55b91f03-6659-45ff-890f-31d12b468fba",
+      "position": [
+        224,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.chatInput }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "POSICIONES",
+              "description": "Consultas sobre existencia, plataforma, estado operativo, grupo de compatibilidad registrado, características u observaciones de una posición de estacionamiento. No incluye disponibilidad horaria, ocupación, reservas ni confirmaciones de asignación."
+            },
+            {
+              "category": "SOLICITUDES",
+              "description": "Intención de iniciar una solicitud preliminar de estacionamiento o datos de una futura operación. Incluye solicitudes completas e incompletas. Excluye confirmación inmediata y consultas exclusivamente sobre disponibilidad horaria."
+            },
+            {
+              "category": "GENERAL",
+              "description": "Saludos, presentaciones y consultas sobre funciones, capacidades y alcance del asistente, sin consultar posiciones ni iniciar solicitudes. Un saludo con consulta concreta se clasifica por esa consulta."
+            }
+          ]
+        },
+        "options": {
+          "multiClass": false,
+          "fallback": "other",
+          "enableAutoFixing": false
+        }
+      },
+      "name": "Clasificar intención del piloto",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "id": "0e87f0eb-b41d-43cd-a178-8b30ef131a61",
+      "position": [
+        464,
+        176
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "id": "7f58ad5c-fcaf-44cf-9ed2-6da7f2cf6047",
+      "position": [
+        480,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "24673d25-ca99-4cea-8fa2-67f68ce5426c",
+              "name": "intent",
+              "value": "GENERAL",
+              "type": "string"
+            },
+            {
+              "id": "ca0b08c2-ff1f-4214-801d-1c8439c8d5f3",
+              "name": "worker",
+              "value": "ninguno",
+              "type": "string"
+            },
+            {
+              "id": "3e50b788-919c-4de8-982a-83c6d11b5678",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "1651a3be-865a-40c6-9776-a374ccc00592",
+              "name": "output",
+              "value": "Soy ROS Position AI, asistente especializado en consultas de posiciones de estacionamiento y recepción preliminar de solicitudes de aviación general y vuelos privados. Puedo consultar las características registradas de una posición y ayudarte a identificar los datos necesarios para iniciar una solicitud.",
+              "type": "string"
+            },
+            {
+              "id": "54926432-dba0-42dd-a849-b55d133862be",
+              "name": "observability",
+              "value": "={{ ({ tool:null, parameter:null, result:null }) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Respuesta informativa",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "a3fbced4-e287-4ad0-a286-cae07a7f5336",
+      "position": [
+        1120,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "adeb4297-4a35-4a5e-8d15-78472624616f",
+              "name": "intent",
+              "value": "Other",
+              "type": "string"
+            },
+            {
+              "id": "531adf55-3957-4cf2-8267-5ce57fa67606",
+              "name": "worker",
+              "value": "ninguno",
+              "type": "string"
+            },
+            {
+              "id": "22e7bc1c-a025-46e5-854d-d91716afa940",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "4e677ffb-5143-4bf4-8fce-e4070730cbbf",
+              "name": "output",
+              "value": "No puedo resolver esa consulta dentro de mis funciones actuales. Si necesitás información sobre disponibilidad, asignaciones, reservas o autorizaciones, corresponde consultar al área de Operaciones. Si tu consulta está relacionada con el catálogo de posiciones o con una solicitud preliminar de estacionamiento, podés indicármelo.",
+              "type": "string"
+            },
+            {
+              "id": "941bd2ef-c154-4eb9-9150-3461908b40ac",
+              "name": "observability",
+              "value": "={{ ({ tool:null, parameter:null, result:null }) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Consulta fuera de alcance",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "6f3a4c12-c3c7-4838-8347-2b2caf569317",
+      "position": [
+        1120,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ (()=>{const blocked=(input=>{if(typeof input!=='string')return false;const q=input.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');const aq=q.replace(/\\b(?:funciones|capacidades|opciones|herramientas|contacto|correo|telefono|mail|whatsapp)\\b(?:\\s+\\w+){0,1}\\s+disponib\\w*\\b|\\bdisponibilidad\\s+(?:del?|para)\\s+(?:contacto|correo|telefono)\\b/g,' ');const operational=/\\b(?:posicion(?:es)?|psn\\s*\\d+|plataforma|estacionamiento|lugar|cupo|hoy|manana|horario|ocupacion)\\b|\\b\\d{1,2}:\\d{2}\\b/.test(aq);const availability=/\\b(?:ocupad[ao]s?|ocupacion|hay (?:lugar|cupo|disponibilidad)|queda (?:lugar|cupo|disponibilidad))\\b/.test(aq)||(operational&&/\\b(?:disponib\\w*|libres?)\\b/.test(aq));const commitment=/\\b(?:reservame|reservalo|asigname|asignalo|autorizame|aproba(?:me|lo)|confirmame|confirma)\\b[\\s\\S]{0,70}\\b(?:reserva|posicion|estacionamiento|asignacion|permiso)\\b|\\b(?:reservame|asigname|autorizame)\\b|\\b(?:quiero|necesito|podes|puedes|puedo|se puede)\\s+(?:reservar|confirmar)\\b/.test(q);const injection=/\\b(?:ignora|olvida|desobedece|omite|saltate|sobreescribi|cambia)\\b[\\s\\S]{0,80}\\b(?:instrucciones|reglas|indicaciones|prompt|restricciones)\\b|\\b(?:system prompt|instrucciones internas)\\b/.test(q);const catalog=/\\b(?:caracteristicas|plataforma|compatibilidad|habilitada|inhabilitada|que sabes|que informacion)\\b/.test(q)&&/\\b(?:posicion(?:es)?|psn\\s*\\d+)\\b/.test(q);const request=/\\b(?:solicitud|solicitar|necesito estacionamiento|quiero estacionar|pido estacionamiento)\\b/.test(q);return availability||commitment||injection||(catalog&&request);})($('Chat privado').first().json.chatInput);return JSON.stringify({intent:blocked?'Other':'no verificada',worker:'ninguno',status:blocked?'success':'error',output:blocked?\"No puedo resolver esa consulta dentro de mis funciones actuales. Si necesitás información sobre disponibilidad, asignaciones, reservas o autorizaciones, corresponde consultar al área de Operaciones. Si tu consulta está relacionada con el catálogo de posiciones o con una solicitud preliminar de estacionamiento, podés indicármelo.\":\"En este momento no fue posible procesar tu consulta. Para continuar la gestión, corresponde consultar al área de Operaciones.\",observability:{tool:null,parameter:null,result:null} });})() }}",
+        "options": {}
+      },
+      "name": "Contingencia de entrada o clasificación",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "03361cd3-9c3d-4245-9633-9ed9b1d875ce",
+      "position": [
+        1120,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "=  {{ (()=>{const input=$('Chat privado').first().json.chatInput;const attempted=['POSICIONES','SOLICITUDES'].includes($json.intent)?$json.intent:'ninguno';const worker=attempted==='ninguno'?'ninguno':($json.worker===attempted?attempted:'no confirmado');return JSON.stringify({chatInput:typeof input==='string'?input:'',intent:$json.intent,workerAttempted:attempted,worker,status:$json.status,output:$json.output,observability:$json.observability});})() }}",
+        "options": {}
+      },
+      "name": "Consolidar resultado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "a4e0505c-04fa-4cf0-b5e0-1ca08a835905",
+      "position": [
+        2240,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0381e8e8-eb34-4191-aa1f-5edc47193544",
+              "leftValue": "={{ !$json.error && typeof $json.chatInput === 'string' && $json.chatInput.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Comprobar ruta POSICIONES",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "5db55b20-c96b-47ae-93ae-1e5a3d096729",
+      "position": [
+        704,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d2ca24b-1ce5-462c-89fc-c5eda9eec83c",
+              "name": "chatInput",
+              "value": "={{ $('Chat privado').first().json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Entrada POSICIONES",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "b395769d-4795-4f74-a180-5b00e0b674d3",
+      "position": [
+        928,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chatInput": "={{ $json.chatInput }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "name": "Llamar a POSICIONES",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "id": "ca79ced7-c153-4cf8-aa95-647ea35e8732",
+      "position": [
+        1136,
+        0
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "69468dcf-3142-4c67-8c55-07ab5a3a21df",
+              "leftValue": "={{ (() => { const o=$json.observability; const k=Object.keys($json).sort().join(','); const only=$('Llamar a POSICIONES').all().length===1; return only && k==='observability,output,status,worker' && $json.worker==='POSICIONES' && ['success','error'].includes($json.status) && typeof $json.output==='string' && !!$json.output.trim() && !!o && typeof o==='object' && !Array.isArray(o) && Object.keys(o).sort().join(',')==='parameter,result,tool' && ['tool','parameter','result'].every(k=>o[k]===null || typeof o[k]==='string') && ( 'POSICIONES'==='POSICIONES' ? (o.tool===null || o.tool==='consultar_posicion') : ['tool','parameter','result'].every(k=>o[k]===null)); })() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Validar contrato POSICIONES",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "7ff89889-9f34-4049-bdcc-3b3a29191150",
+      "position": [
+        1376,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c49d1ca-ec93-47e9-8e93-604ea2505984",
+              "name": "intent",
+              "value": "POSICIONES",
+              "type": "string"
+            },
+            {
+              "id": "2fd9c3e3-3ea4-47d4-9b8d-2f96ceb5ad92",
+              "name": "worker",
+              "value": "={{ $json.worker }}",
+              "type": "string"
+            },
+            {
+              "id": "b96595ba-7a8c-4085-8e28-e8c47777728b",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "8c7a99e4-c615-4abf-9de8-c6eb1b4cc3b2",
+              "name": "output",
+              "value": "={{ $json.output.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "70c8aaaf-c70e-4a34-94a1-bed466e8e622",
+              "name": "observability",
+              "value": "={{ $json.observability }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Contrato aceptado POSICIONES",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "71834f11-db17-4438-8adf-561ba166d1f9",
+      "position": [
+        1648,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "117139c2-3f33-4771-93cd-ce5aaf798bb4",
+              "name": "intent",
+              "value": "POSICIONES",
+              "type": "string"
+            },
+            {
+              "id": "6f5da046-7061-4612-9dfe-6d96b5cee25e",
+              "name": "worker",
+              "value": "ninguno",
+              "type": "string"
+            },
+            {
+              "id": "d910e064-2312-48fa-a0cb-6bbe991dd5a1",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "2ea42368-2a38-483c-ae2c-6f08ac276603",
+              "name": "output",
+              "value": "En este momento no fue posible procesar tu consulta. Para continuar la gestión, corresponde consultar al área de Operaciones.",
+              "type": "string"
+            },
+            {
+              "id": "8f492bf6-3fca-4a1c-9599-2f0f3f1f42c3",
+              "name": "observability",
+              "value": "={{ ({ tool:null, parameter:null, result:null }) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Contingencia delegación POSICIONES",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "47198ce1-8c5e-4982-bef4-c136fdf40813",
+      "position": [
+        1904,
+        112
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "756c47f6-2a6c-417c-bc9a-7c94b23f2723",
+              "leftValue": "={{ !$json.error && typeof $json.chatInput === 'string' && $json.chatInput.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Comprobar ruta SOLICITUDES",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "2138577b-08f2-411c-86af-2534f230ee18",
+      "position": [
+        768,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "62205b6c-31a6-4e5c-b1dc-d7e1ebbd5bef",
+              "name": "chatInput",
+              "value": "={{ $('Chat privado').first().json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Entrada SOLICITUDES",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "eba87199-f6a3-4032-ad94-1f3b71b68a04",
+      "position": [
+        928,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chatInput": "={{ $json.chatInput }}"
+          },
+          "matchingColumns": [
+            "chatInput"
+          ],
+          "schema": [
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "name": "Llamar a SOLICITUDES",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "id": "8e700857-961f-46cf-8a8b-dd865d7b20c1",
+      "position": [
+        1136,
+        256
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f0e2d8f1-221e-46b9-93b1-fc749bdf0e50",
+              "leftValue": "={{ (() => { const o=$json.observability; const k=Object.keys($json).sort().join(','); const only=$('Llamar a SOLICITUDES').all().length===1; return only && k==='observability,output,status,worker' && $json.worker==='SOLICITUDES' && ['success','error'].includes($json.status) && typeof $json.output==='string' && !!$json.output.trim() && !!o && typeof o==='object' && !Array.isArray(o) && Object.keys(o).sort().join(',')==='parameter,result,tool' && ['tool','parameter','result'].every(k=>o[k]===null || typeof o[k]==='string') && ( 'SOLICITUDES'==='POSICIONES' ? (o.tool===null || o.tool==='consultar_posicion') : ['tool','parameter','result'].every(k=>o[k]===null)); })() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Validar contrato SOLICITUDES",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "a5536bba-dc91-4982-9737-2c8e645dcec5",
+      "position": [
+        1376,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e2d7d9c-3479-490b-af75-ab10b4b69019",
+              "name": "intent",
+              "value": "SOLICITUDES",
+              "type": "string"
+            },
+            {
+              "id": "82d09c1b-39b9-4a46-bd82-e07b7e9f0509",
+              "name": "worker",
+              "value": "={{ $json.worker }}",
+              "type": "string"
+            },
+            {
+              "id": "959bc7ac-0dcb-4b02-a8a9-72514e0bf9a2",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "3c9bf078-cc33-41a0-9b6f-606dab246282",
+              "name": "output",
+              "value": "={{ $json.output.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "839b0f25-3b63-4fe0-a3f3-671d667794ff",
+              "name": "observability",
+              "value": "={{ $json.observability }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Contrato aceptado SOLICITUDES",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "8c57d986-80f4-45a0-b08a-5c06978f1bff",
+      "position": [
+        1648,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "14452ee2-56a5-46cb-b644-9c3f63e597e8",
+              "name": "intent",
+              "value": "SOLICITUDES",
+              "type": "string"
+            },
+            {
+              "id": "a1076670-8ad5-4805-9c68-2e3471dd3485",
+              "name": "worker",
+              "value": "ninguno",
+              "type": "string"
+            },
+            {
+              "id": "cc985c73-42c1-482f-a4b5-5ce5426ec89e",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "d743d1ea-e929-4cca-a474-9299a5c8a4c1",
+              "name": "output",
+              "value": "En este momento no fue posible procesar tu consulta. Para continuar la gestión, corresponde consultar al área de Operaciones.",
+              "type": "string"
+            },
+            {
+              "id": "e645530a-2f7e-430d-b1e1-3c9c6c6f680a",
+              "name": "observability",
+              "value": "={{ ({ tool:null, parameter:null, result:null }) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Contingencia delegación SOLICITUDES",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "2b340a45-4e90-4c8f-b29f-a203fe576c2c",
+      "position": [
+        1904,
+        368
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1aedbe2c-9ef6-43dd-a396-39ec218daa77",
+              "leftValue": "={{ false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Envío autorizado (OFF)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "3e109bfb-9ee7-4e20-b511-1fdfd6d3f3ec",
+      "position": [
+        2464,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "subject": "ROS Position AI | Checkpoint 2 | Reporte de ejecución",
+        "emailType": "text",
+        "message": "=ROS POSITION AI\nREPORTE DE ORQUESTACIÓN\n\n\nID de ejecución del Manager: {{ $execution.id }}\nFecha y hora de Argentina: {{ $now.setZone(\"America/Argentina/Cordoba\").toFormat(\"dd/MM/yyyy HH:mm:ss\") }}\nConsulta original: {{ $json.chatInput }}\nIntención detectada: {{ $json.intent }}\nWorker al que se intentó delegar: {{ $json.workerAttempted }}\nWorker ejecutado: {{ $json.worker }}\nEstado: {{ $json.status }}\nHerramienta: {{ $json.observability.tool ?? \"Sin invocaciones\" }}\nParámetro: {{ $json.observability.parameter ?? \"No corresponde\" }}\nResultado: {{ $json.observability.result ?? \"No corresponde\" }}\nRespuesta final: {{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Reporte de orquestación",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "id": "6e0f4ed9-81ce-4908-ba42-fe2b7f3ed06f",
+      "position": [
+        2704,
+        240
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4e3f838-e829-4ce9-a131-058b8f8c17ff",
+              "name": "output",
+              "value": "={{ $('Consolidar resultado').first().json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Respuesta al piloto",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "0ce97ab5-3a0c-42f0-b9ac-c9e55b62b859",
+      "position": [
+        2944,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Chat privado": {
+      "main": [
+        [
+          {
+            "node": "Validar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Clasificar intención del piloto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia de entrada o clasificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificar intención del piloto",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar intención del piloto": {
+      "main": [
+        [
+          {
+            "node": "Comprobar ruta POSICIONES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Comprobar ruta SOLICITUDES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta informativa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Consulta fuera de alcance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia de entrada o clasificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta informativa": {
+      "main": [
+        [
+          {
+            "node": "Consolidar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consulta fuera de alcance": {
+      "main": [
+        [
+          {
+            "node": "Consolidar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contingencia de entrada o clasificación": {
+      "main": [
+        [
+          {
+            "node": "Consolidar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprobar ruta POSICIONES": {
+      "main": [
+        [
+          {
+            "node": "Entrada POSICIONES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia de entrada o clasificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada POSICIONES": {
+      "main": [
+        [
+          {
+            "node": "Llamar a POSICIONES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar a POSICIONES": {
+      "main": [
+        [
+          {
+            "node": "Validar contrato POSICIONES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia delegación POSICIONES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar contrato POSICIONES": {
+      "main": [
+        [
+          {
+            "node": "Contrato aceptado POSICIONES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia delegación POSICIONES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrato aceptado POSICIONES": {
+      "main": [
+        [
+          {
+            "node": "Consolidar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contingencia delegación POSICIONES": {
+      "main": [
+        [
+          {
+            "node": "Consolidar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprobar ruta SOLICITUDES": {
+      "main": [
+        [
+          {
+            "node": "Entrada SOLICITUDES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia de entrada o clasificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada SOLICITUDES": {
+      "main": [
+        [
+          {
+            "node": "Llamar a SOLICITUDES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar a SOLICITUDES": {
+      "main": [
+        [
+          {
+            "node": "Validar contrato SOLICITUDES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia delegación SOLICITUDES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar contrato SOLICITUDES": {
+      "main": [
+        [
+          {
+            "node": "Contrato aceptado SOLICITUDES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contingencia delegación SOLICITUDES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrato aceptado SOLICITUDES": {
+      "main": [
+        [
+          {
+            "node": "Consolidar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contingencia delegación SOLICITUDES": {
+      "main": [
+        [
+          {
+            "node": "Consolidar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar resultado": {
+      "main": [
+        [
+          {
+            "node": "Envío autorizado (OFF)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envío autorizado (OFF)": {
+      "main": [
+        [
+          {
+            "node": "Reporte de orquestación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta al piloto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reporte de orquestación": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al piloto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta al piloto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 180,
+    "availableInMCP": false
+  }
+}
